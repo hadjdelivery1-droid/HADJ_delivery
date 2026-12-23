@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #FF7F00;
+  --color-secondary: #FFFFFF;
+  --color-thirdly: #FFA166;
+  --color-background: #FFFFFF;
+  --color-card-bg: #FFF3E0;
+  --color-text-primary: #000000;
+  --color-text-secondary: #757575;
+  --color-bad: #B30000;
+  --color-good: #006103;
+  --color-inprocess: #0084FF;
+  --color-pending: #FFA000;
+
+  --font-arabic: "IBM Plex Sans Arabic", "Poppins", system-ui, -apple-system, sans-serif;
+  --font-latin: "Poppins", "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --app-max-width: 480px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #f4f4f6;
+  font-family: var(--font-arabic);
+  direction: rtl;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+@media (max-width: 520px) {
+  html,
+  body,
+  #root {
+    background-color: #FFFFFF;
+  }
+}
+
+/* Mobile-first app shell frame (full-bleed on phones, centered mobile viewport on desktop) */
+.app-shell {
+  width: 100%;
+  max-width: var(--app-max-width);
+  min-height: 100dvh;
+  height: 100dvh;
+  margin-inline: auto;
+  background-color: var(--color-background);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 521px) {
+  .app-shell {
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  }
+}
+
+/* Safe area helpers */
+.pt-safe {
+  padding-top: var(--safe-top);
+}
+.pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+
+/* Hide scrollbars cleanly like Flutter ListView */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth momentum scrolling */
+.scroll-touch {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+/* Shimmer animation matching skeleton_widgets.dart */
+@keyframes hd-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.hd-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #e0e0e0;
+}
+
+.hd-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 245, 245, 0.9) 50%,
+    transparent 100%
+  );
+  animation: hd-shimmer 1.5s ease-in-out infinite;
+}
+
+/* Pulsing ring for active order timeline dot & location header */
+@keyframes hd-pulse-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+.hd-pulse-slow {
+  animation: hd-pulse-ring 3s ease-in-out infinite;
+}
+
+@keyframes hd-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    box-shadow: 0 0 4px rgba(255, 127, 0, 0.25);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 10px rgba(255, 127, 0, 0.6);
+  }
+}
+
+.hd-dot-pulse {
+  animation: hd-dot-pulse 1.6s ease-in-out infinite;
+}
+
+/* Vaul Drawer overrides so bottom sheets align within app shell */
+[data-vaul-drawer] {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  max-width: var(--app-max-width);
+  margin-inline: auto;
+  left: 0;
+  right: 0;
+}
+
+/* Arabic RTL input helper */
+input,
+textarea,
+button {
+  font-family: inherit;
+}
+
+/* Remove number spinners if ever used */
+input[type="range"].hd-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].hd-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #FF7F00;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(255, 127, 0, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].hd-slider::-webkit-slider-thumb:active {
+  transform: scale(1.15);
+}
+
+input[type="range"].hd-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #FF7F00;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(255, 127, 0, 0.4);
+  cursor: pointer;
+}
