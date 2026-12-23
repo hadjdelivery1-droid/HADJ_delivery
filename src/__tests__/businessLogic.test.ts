@@ -16,6 +16,7 @@ import {
   validateEmail,
   validatePassword,
 } from '../utils/validators';
+import { detectDeviceEnvironment } from '../utils/device';
 import { DEFAULT_LOCATION } from '../types/models';
 
 describe('deliveryPrice', () => {
@@ -122,5 +123,46 @@ describe('phone & validators', () => {
     expect(validateEmail('invalid')).not.toBeNull();
     expect(validatePassword(false, '1234567')).not.toBeNull();
     expect(validatePassword(false, '12345678')).toBeNull();
+  });
+});
+
+describe('device & PWA install environment detection', () => {
+  it('detects Android Chrome', () => {
+    const env = detectDeviceEnvironment(
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+    );
+    expect(env.platform).toBe('android');
+    expect(env.browser).toBe('chromium');
+    expect(env.isInAppBrowser).toBe(false);
+  });
+
+  it('detects iPhone Safari vs iPhone Chrome vs iPadOS', () => {
+    const safari = detectDeviceEnvironment(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+    );
+    expect(safari.platform).toBe('ios');
+    expect(safari.browser).toBe('safari');
+
+    const chromeIos = detectDeviceEnvironment(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.0.0 Mobile/15E148 Safari/604.1',
+    );
+    expect(chromeIos.platform).toBe('ios');
+    expect(chromeIos.browser).toBe('ios-other');
+
+    const ipad = detectDeviceEnvironment(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15',
+      5,
+    );
+    expect(ipad.platform).toBe('ios');
+    expect(ipad.browser).toBe('safari');
+  });
+
+  it('detects Instagram / Facebook in-app browsers', () => {
+    const ig = detectDeviceEnvironment(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/21A329 Instagram 302.0.0.23.109',
+    );
+    expect(ig.platform).toBe('ios');
+    expect(ig.browser).toBe('in-app');
+    expect(ig.isInAppBrowser).toBe(true);
   });
 });

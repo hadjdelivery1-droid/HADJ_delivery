@@ -4,8 +4,11 @@ import type { OrderModel } from './types/models';
 import { useAuthStore } from './stores/authStore';
 import { useCatalogStore } from './stores/catalogStore';
 import { useOrdersStore } from './stores/ordersStore';
+import { useLocationStore } from './stores/locationStore';
+import { useInstallStore } from './stores/installStore';
 import { LocationGate } from './components/location/LocationGate';
 import { MainLayout, type MainTab } from './components/layout/MainLayout';
+import { InstallAppPrompt } from './components/pwa/InstallAppPrompt';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { SplashPage } from './pages/SplashPage';
 import { OnboardingPage } from './pages/OnboardingPage';
@@ -23,6 +26,8 @@ export function App() {
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
   const fetchHomeData = useCatalogStore((s) => s.fetchHomeData);
   const loadOrders = useOrdersStore((s) => s.loadOrders);
+  const locationConfirmed = useLocationStore((s) => s.locationConfirmed);
+  const maybeShowAutoPrompt = useInstallStore((s) => s.maybeShowAutoPrompt);
 
   const [destination, setDestination] = useState<'onboarding' | 'login' | 'home'>('onboarding');
   const [screen, setScreen] = useState<AppScreen>('splash');
@@ -45,6 +50,15 @@ export function App() {
       void fetchHomeData();
     }
   }, [screen, fetchHomeData]);
+
+  // Prompt web visitors (who haven't installed the PWA yet) once they pass LocationGate & Splash
+  useEffect(() => {
+    if (!locationConfirmed || screen === 'splash' || screen === 'afterLogin') return;
+    const timer = window.setTimeout(() => {
+      maybeShowAutoPrompt();
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [locationConfirmed, screen, maybeShowAutoPrompt]);
 
   const handleSplashComplete = useCallback(() => {
     if (destination === 'home') {
@@ -151,6 +165,7 @@ export function App() {
           )}
         </LocationGate>
 
+        <InstallAppPrompt />
         <ToastContainer />
       </div>
     </MotionConfig>

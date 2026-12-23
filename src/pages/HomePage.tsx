@@ -2,17 +2,28 @@ import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
 import { motion } from 'framer-motion';
-import { Bike, Images, MapPin, Star } from 'lucide-react';
+import {
+  Bike,
+  Images,
+  Loader2,
+  LocateFixed,
+  MapPin,
+  RefreshCw,
+  Star,
+} from 'lucide-react';
 import { FALLBACK_IMAGE, type StoreModel } from '../types/models';
 import { useCatalogStore } from '../stores/catalogStore';
 import { useLocationStore } from '../stores/locationStore';
-import { calculateDeliveryPrice } from '../utils/deliveryPrice';
+import { useToastStore } from '../stores/toastStore';
+import { getDeliveryInfo } from '../utils/deliveryPrice';
+import { platform } from '../services/platform';
 import {
   AdsSkeleton,
   CategoriesSkeleton,
   StoresListSkeleton,
 } from '../components/ui/Shimmer';
 import { LottiePlayer } from '../components/ui/LottiePlayer';
+import { InstallMiniBanner } from '../components/pwa/InstallAppPrompt';
 
 interface HomePageProps {
   onOpenStore: (storeId: string) => void;
@@ -33,7 +44,28 @@ export function HomePage({ onOpenStore, onOpenAnything }: HomePageProps) {
     setSearchQuery,
   } = useCatalogStore();
 
-  const clientLocation = useLocationStore((s) => s.currentLocation);
+  const {
+    currentLocation: clientLocation,
+    hasRealLocation,
+    isLoading: isLocating,
+    addressLabel,
+    accuracyMeters,
+    requestLocation,
+  } = useLocationStore();
+  const showToast = useToastStore((s) => s.showToast);
+
+  const handleRefreshGps = async () => {
+    platform.haptics.light();
+    const ok = await requestLocation(true);
+    if (ok) {
+      showToast('تم تحديث موقعك عبر GPS بنجاح', { variant: 'success' });
+    } else {
+      const msg = useLocationStore.getState().errorMessage;
+      showToast(msg ?? 'تعذر تفعيل GPS، تأكد من صلاحية الموقع', {
+        variant: 'error',
+      });
+    }
+  };
 
   // Filter stores by search query locally if user types in Searchbar
   const visibleStores = searchQuery.trim()
@@ -52,8 +84,54 @@ export function HomePage({ onOpenStore, onOpenAnything }: HomePageProps) {
 
   return (
     <div dir="rtl" className="scroll-touch h-full overflow-y-auto bg-white pb-6">
+      {/* Smart PWA Install Banner (auto-hidden once installed) */}
+      <InstallMiniBanner />
+
+      {/* Live GPS Status Bar */}
+      <div className="px-5 pt-3">
+        <button
+          type="button"
+          onClick={() => void handleRefreshGps()}
+          disabled={isLocating}
+          className="flex w-full items-center gap-2.5 rounded-[14px] border border-[#FF7F00]/20 bg-[#FFF3E0]/55 px-3.5 py-2 text-right transition active:scale-[0.99]"
+        >
+          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FF7F00]/15">
+            {isLocating ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#FF7F00]" />
+            ) : (
+              <LocateFixed className="h-4 w-4 text-[#FF7F00]" />
+            )}
+            {hasRealLocation && !isLocating && (
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#006103]" />
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-[13px] font-bold text-black">
+                {addressLabel}
+              </span>
+              {hasRealLocation && accuracyMeters !== null && (
+                <span className="shrink-0 rounded-full bg-[#006103]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#006103]">
+                  GPS ±{accuracyMeters}م
+                </span>
+              )}
+            </div>
+            <p className="truncate text-[11px] text-[#757575]">
+              {hasRealLocation
+                ? 'موقعك المباشر مفعل • يتم حساب التوصيل بدقة'
+                : 'اضغط لتفعيل GPS المباشر وحساب سعر التوصيل بدقة'}
+            </p>
+          </div>
+
+          <RefreshCw
+            className={`h-4 w-4 shrink-0 text-[#FF7F00] ${isLocating ? 'animate-spin' : ''}`}
+          />
+        </button>
+      </div>
+
       {/* Searchbar */}
-      <div className="px-5 pt-4">
+      <div className="px-5 pt-3">
         <div className="flex h-[50px] items-center rounded-[15px] bg-white px-2 shadow-[0_2px_20px_rgba(0,0,0,0.1)]">
           {/* Search icon on RIGHT (RTL start) */}
           <div className="flex h-full items-center px-2">
@@ -196,17 +274,21 @@ export function HomePage({ onOpenStore, onOpenAnything }: HomePageProps) {
           </div>
         ) : (
           <div className="no-scrollbar flex h-[300px] snap-x snap-mandatory gap-4 overflow-x-auto px-4">
-            {visibleStores.map((store) => (
-              <StoreCard
-                key={store.id}
-                store={store}
-                deliveryPrice={calculateDeliveryPrice(
-                  clientLocation,
-                  store.geolocation,
-                )}
-                onClick={() => onOpenStore(store.id)}
-              />
-            ))}
+            {visibleStores.map((store) => {
+              const deliveryInfo = getDeliveryInfo(
+                clientLocation,
+                store.geolocation,
+              );
+              return (
+                <StoreCard
+                  key={store.id}
+                  store={store}
+                  deliveryPrice={deliveryInfo.price}
+                  distanceLabel={hasRealLocation ? deliveryInfo.formattedDistance : undefined}
+                  onClick={() => onOpenStore(store.id)}
+                />
+              );
+            })}
           </div>
         )}
       </section>
@@ -308,10 +390,11 @@ function AdsSliderSection({ ads, isLoading }: AdsSliderSectionProps) {
 interface StoreCardProps {
   store: StoreModel;
   deliveryPrice: number;
+  distanceLabel?: string;
   onClick: () => void;
 }
 
-function StoreCard({ store, deliveryPrice, onClick }: StoreCardProps) {
+function StoreCard({ store, deliveryPrice, distanceLabel, onClick }: StoreCardProps) {
   return (
     <motion.button
       type="button"
@@ -383,6 +466,7 @@ function StoreCard({ store, deliveryPrice, onClick }: StoreCardProps) {
             <Bike className="h-[18px] w-[18px]" />
             <span className="text-[14px] font-bold">
               سعر التوصيل: {Math.trunc(deliveryPrice)}دج
+              {distanceLabel ? ` • ${distanceLabel}` : ''}
             </span>
           </div>
 

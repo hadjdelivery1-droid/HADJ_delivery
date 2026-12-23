@@ -5,8 +5,15 @@ export type LocationPermissionState =
   | 'granted'
   | 'denied'
   | 'deniedForever'
+  | 'insecureContext'
   | 'unsupported'
   | 'error';
+
+export interface GeoPositionSample {
+  coords: GeoLocation;
+  accuracyMeters: number | null;
+  timestamp: number;
+}
 
 /**
  * Capacitor-ready platform adapter.
@@ -38,8 +45,18 @@ export const platform = {
       return typeof navigator !== 'undefined' && 'geolocation' in navigator;
     },
 
+    isSecureContext(): boolean {
+      if (typeof window === 'undefined') return true;
+      return (
+        window.isSecureContext ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1'
+      );
+    },
+
     async checkPermission(): Promise<LocationPermissionState> {
       if (!this.isSupported()) return 'unsupported';
+      if (!this.isSecureContext()) return 'insecureContext';
       if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
         try {
           const result = await navigator.permissions.query({
@@ -55,17 +72,27 @@ export const platform = {
       return 'unknown';
     },
 
-    getCurrentPosition(timeoutMs = 12000): Promise<GeoLocation> {
+    getCurrentPosition(timeoutMs = 15000): Promise<GeoPositionSample> {
       return new Promise((resolve, reject) => {
         if (!this.isSupported()) {
           reject(new Error('UNSUPPORTED'));
           return;
         }
+        if (!this.isSecureContext()) {
+          reject(new Error('INSECURE_CONTEXT'));
+          return;
+        }
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             resolve({
-              latitude: pos.coords.latitude,
-              longitude: pos.coords.longitude,
+              coords: {
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+              },
+              accuracyMeters: Number.isFinite(pos.coords.accuracy)
+                ? Math.round(pos.coords.accuracy)
+                : null,
+              timestamp: pos.timestamp || Date.now(),
             });
           },
           (err) => {
@@ -74,10 +101,71 @@ export const platform = {
           {
             enableHighAccuracy: true,
             timeout: timeoutMs,
-            maximumAge: 60000,
+            maximumAge: 15000,
           },
         );
       });
+    },
+
+    watchPosition(
+      onUpdate: (sample: GeoPositionSample) => void,
+      onError?: (err: GeolocationPositionError) => void,
+    ): () => void {
+      if (!this.isSupported() || !this.isSecureContext()) {
+        return () => {};
+      }
+      const watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          onUpdate({
+            coords: {
+              latitude: pos.coords.latitude,
+              longitude: pos.coords.longitude,
+            },
+            accuracyMeters: Number.isFinite(pos.coords.accuracy)
+              ? Math.round(pos.coords.accuracy)
+              : null,
+            timestamp: pos.timestamp || Date.now(),
+          });
+        },
+        (err) => {
+          onError?.(err);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 15000,
+        },
+      );
+      return () => {
+        navigator.geolocation.clearWatch(watchId);
+      };
+    },
+  },
+
+  clipboard: {
+    async copy(text: string): Promise<boolean> {
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const input = document.createElement('textarea');
+        input.value = text;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.focus();
+        input.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(input);
+        return ok;
+      } catch {
+        return false;
+      }
     },
   },
 

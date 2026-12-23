@@ -14,6 +14,7 @@ import {
 import { Drawer } from 'vaul';
 import { useLocationStore } from '../../stores/locationStore';
 import { platform } from '../../services/platform';
+import { detectDeviceEnvironment } from '../../utils/device';
 import { LottiePlayer } from '../ui/LottiePlayer';
 
 interface LocationGateProps {
@@ -71,11 +72,13 @@ export function LocationGate({ children }: LocationGateProps) {
             void handleRequest();
           },
         };
-      case 'deniedForever':
+      case 'deniedForever': {
+        const isIos = detectDeviceEnvironment().platform === 'ios';
         return {
           title: 'تفعيل إذن الموقع',
-          message:
-            'يرجى تفعيل إذن الموقع من أيقونة القفل/الإعدادات بجانب شريط العنوان في المتصفح ثم إعادة المحاولة',
+          message: isIos
+            ? 'على آيفون: افتح الإعدادات ← الخصوصية والأمن ← خدمات الموقع ← مواقع Safari ← اختر "أثناء استخدام التطبيق" ثم عد وحاول مجدداً'
+            : 'يرجى تفعيل إذن الموقع من أيقونة القفل/الإعدادات بجانب رابط الموقع في المتصفح ثم إعادة المحاولة',
           buttonText: 'إعادة المحاولة',
           icon: Settings,
           color: '#2196F3',
@@ -83,6 +86,20 @@ export function LocationGate({ children }: LocationGateProps) {
             setWaitingResume(true);
             setActionSheetOpen(false);
             void handleRequest();
+          },
+        };
+      }
+      case 'insecureContext':
+        return {
+          title: 'الاتصال غير آمن (HTTPS)',
+          message:
+            'يتطلب GPS رابطاً آمناً (HTTPS) للعمل على الهاتف. يمكنك المتابعة بالموقع الافتراضي لمدينة قايس',
+          buttonText: 'متابعة بالموقع الافتراضي',
+          icon: MapPinOff,
+          color: '#FF9800',
+          onAction: () => {
+            setActionSheetOpen(false);
+            useDefaultLocation();
           },
         };
       case 'unsupported':

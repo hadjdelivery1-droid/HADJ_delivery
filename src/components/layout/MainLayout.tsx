@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronLeft,
+  Download,
   Globe,
   HelpCircle,
   History,
@@ -19,6 +20,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useCartStore } from '../../stores/cartStore';
 import { useOrdersStore } from '../../stores/ordersStore';
 import { useToastStore } from '../../stores/toastStore';
+import { useInstallStore } from '../../stores/installStore';
 import { LottiePlayer } from '../ui/LottiePlayer';
 
 export type MainTab = 0 | 1 | 2; // 0: Orders, 1: Home, 2: Cart
@@ -45,6 +47,20 @@ export function MainLayout({
   const clearOrders = useOrdersStore((s) => s.clearOrders);
   const cartCount = useCartStore((s) => s.getTotalItemsCount());
   const showToast = useToastStore((s) => s.showToast);
+  const { isInstalled, deferredPrompt, openSheet, triggerNativeInstall } =
+    useInstallStore();
+
+  const handleInstallFromDrawer = async () => {
+    setSettingsOpen(false);
+    if (deferredPrompt) {
+      const res = await triggerNativeInstall();
+      if (res === 'accepted') {
+        showToast('تم تثبيت تطبيق الحاج ديليفري بنجاح!', { variant: 'success' });
+      }
+      return;
+    }
+    openSheet();
+  };
 
   const handleLogout = () => {
     setProfileOpen(false);
@@ -210,6 +226,23 @@ export function MainLayout({
                 <h2 className="text-[24px] font-bold text-white">الإعدادات</h2>
               </div>
               <div className="mt-5 flex-1 overflow-y-auto">
+                {!isInstalled && (
+                  <button
+                    type="button"
+                    onClick={() => void handleInstallFromDrawer()}
+                    className="mx-3 mb-3 flex w-[calc(100%-24px)] items-center gap-3 rounded-[14px] border border-[#FF7F00]/30 bg-[#FFF3E0] px-3.5 py-3 text-right transition active:scale-[0.98]"
+                  >
+                    <Download className="h-5 w-5 shrink-0 text-[#FF7F00]" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-bold text-[#FF7F00]">
+                        تثبيت التطبيق
+                      </p>
+                      <p className="text-[12px] text-[#757575]">
+                        أضف الحاج ديليفري إلى شاشتك الرئيسية
+                      </p>
+                    </div>
+                  </button>
+                )}
                 {settingsItems.map(({ icon: Icon, title, subtitle }) => (
                   <button
                     key={title}

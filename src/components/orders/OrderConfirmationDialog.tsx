@@ -4,6 +4,8 @@ import {
   Check,
   CheckCircle2,
   CreditCard,
+  Loader2,
+  LocateFixed,
   Phone,
   ShoppingBag,
   X,
@@ -14,6 +16,7 @@ import {
   type OrderConfirmationResult,
 } from '../../types/models';
 import { useAuthStore } from '../../stores/authStore';
+import { useLocationStore } from '../../stores/locationStore';
 import {
   calculateOrderPayment,
   dzdToHdCoins,
@@ -45,6 +48,13 @@ export function OrderConfirmationDialog({
   onResult,
 }: OrderConfirmationDialogProps) {
   const client = useAuthStore((s) => s.client);
+  const {
+    currentLocation,
+    hasRealLocation,
+    addressLabel,
+    isLoading: isLocating,
+    requestLocation,
+  } = useLocationStore();
   const availableCoins = client?.hdCoins ?? 0;
 
   const [useFreeDelivery, setUseFreeDelivery] = useState(false);
@@ -318,6 +328,39 @@ export function OrderConfirmationDialog({
                   <span className="text-[20px] font-extrabold text-[#FF7F00]">
                     {formatDzd(details.cashRequired)}
                   </span>
+                </div>
+              </div>
+
+              {/* Delivery GPS Location Strip */}
+              <div className="mt-5">
+                <label className="text-[15px] font-semibold text-black">
+                  موقع التوصيل (GPS)
+                </label>
+                <div className="mt-2 flex items-center gap-3 rounded-[14px] border border-[#FF7F00]/20 bg-[#FFF3E0] px-3.5 py-3">
+                  <LocateFixed className="h-5 w-5 shrink-0 text-[#FF7F00]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14px] font-semibold text-black">
+                      {addressLabel}
+                    </p>
+                    <p dir="ltr" className="text-right text-[11px] text-[#757575]">
+                      {currentLocation.latitude.toFixed(5)}, {currentLocation.longitude.toFixed(5)}
+                      {hasRealLocation ? ' • GPS' : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isLocating}
+                    onClick={() => void requestLocation(true)}
+                    className="shrink-0 rounded-[10px] bg-[#FF7F00] px-3 py-1.5 text-[12px] font-bold text-white transition active:scale-95 disabled:opacity-70"
+                  >
+                    {isLocating ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : hasRealLocation ? (
+                      'تحديث'
+                    ) : (
+                      'تفعيل GPS'
+                    )}
+                  </button>
                 </div>
               </div>
 

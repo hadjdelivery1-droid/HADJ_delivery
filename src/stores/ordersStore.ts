@@ -11,6 +11,7 @@ import {
 import { api } from '../services/api';
 import { useAuthStore } from './authStore';
 import { useCatalogStore } from './catalogStore';
+import { useLocationStore } from './locationStore';
 
 interface CreateOrderInput {
   items: OrderItemEntry[];
@@ -75,6 +76,11 @@ export const useOrdersStore = create<OrdersState>((set, get) => ({
     const effectiveDelivery = confirmation.freeDeliveryUsed ? 0 : deliveryPrice;
     const totalPrice = productsPrice + effectiveDelivery;
     const itemsCount = items.reduce((sum, i) => sum + i.quantity, 0);
+    const loc = useLocationStore.getState();
+    const gpsCoords = `${loc.currentLocation.latitude.toFixed(6)},${loc.currentLocation.longitude.toFixed(6)}`;
+    const deliveryAddress = loc.hasRealLocation
+      ? `${loc.addressLabel} (${gpsCoords})`
+      : loc.addressLabel;
 
     const created = await api.orders.createOrder(
       {
@@ -88,6 +94,7 @@ export const useOrdersStore = create<OrdersState>((set, get) => ({
         notes:
           confirmation.notes ??
           (isAnythingOrder ? 'طلب مخصص من صفحة "اطلب أي شيء"' : undefined),
+        deliveryAddress,
         phoneNumber: confirmation.phoneNumber,
         paymentMethod: confirmation.paymentMethod,
         usedCoins: confirmation.usedCoins,
