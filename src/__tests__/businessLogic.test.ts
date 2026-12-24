@@ -8,8 +8,11 @@ import {
 import {
   calculateOrderPayment,
   dzdToHdCoins,
+  formatCompactCount,
   hdCoinsToDzd,
 } from '../utils/currency';
+import { SEED_ITEMS, SEED_STORES } from '../services/api/mock/seed';
+import { SEED_REELS } from '../services/api/mock/reelsSeed';
 import { isValidAlgerianPhone, toE164, toLocalPhone } from '../utils/phone';
 import {
   validateConfirmationPhone,
@@ -164,5 +167,27 @@ describe('device & PWA install environment detection', () => {
     expect(ig.platform).toBe('ios');
     expect(ig.browser).toBe('in-app');
     expect(ig.isInAppBrowser).toBe(true);
+  });
+});
+
+describe('video reels data integrity & formatting', () => {
+  it('formats compact like/share counts cleanly', () => {
+    expect(formatCompactCount(0)).toBe('0');
+    expect(formatCompactCount(950)).toBe('950');
+    expect(formatCompactCount(1240)).toBe('1.2K');
+    expect(formatCompactCount(2000)).toBe('2K');
+    expect(formatCompactCount(1_500_000)).toBe('1.5M');
+  });
+
+  it('links every prototype reel to a real seeded store and item', () => {
+    const storeIds = new Set(SEED_STORES.map((s) => s.id));
+    const itemIds = new Set(SEED_ITEMS.map((i) => i.id));
+    expect(SEED_REELS.length).toBeGreaterThanOrEqual(5);
+    for (const reel of SEED_REELS) {
+      expect(storeIds.has(reel.storeId)).toBe(true);
+      expect(itemIds.has(reel.itemId)).toBe(true);
+      expect(reel.videoUrl.startsWith('/videos/')).toBe(true);
+      expect(reel.posterUrl.startsWith('/videos/')).toBe(true);
+    }
   });
 });

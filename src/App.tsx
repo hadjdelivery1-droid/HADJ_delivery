@@ -18,6 +18,7 @@ import { StorePage } from './pages/StorePage';
 import { AnythingPage } from './pages/AnythingPage';
 import { ShoppingCartPage } from './pages/ShoppingCartPage';
 import { OrdersListPage } from './pages/OrdersListPage';
+import { ReelsPage } from './pages/ReelsPage';
 
 type AppScreen = 'splash' | 'afterLogin' | 'onboarding' | 'login' | 'main';
 
@@ -156,6 +157,12 @@ export function App() {
                   {activeTab === 2 && (
                     <ShoppingCartPage
                       onStartShopping={() => setActiveTab(1)}
+                      onOrderCreated={handleOrderCreated}
+                    />
+                  )}
+                  {activeTab === 3 && (
+                    <ReelsPage
+                      onOpenStore={(id) => setActiveStoreId(id)}
                       onOrderCreated={handleOrderCreated}
                     />
                   )}

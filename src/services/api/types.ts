@@ -10,6 +10,7 @@ import type {
   OrderModel,
   OrderStatus,
   StoreModel,
+  VideoReelModel,
 } from '../../types/models';
 
 export interface AuthSession {
@@ -58,9 +59,16 @@ export interface OrdersRepository {
   markCoinsEarned(orderId: string): Promise<OrderModel>;
 }
 
+export interface ReelsRepository {
+  getReels(): Promise<VideoReelModel[]>;
+  toggleLike(reelId: string, liked: boolean): Promise<{ likesCount: number }>;
+  incrementShare(reelId: string): Promise<{ sharesCount: number }>;
+}
+
 export interface AppRepositories {
   auth: AuthRepository;
   client: ClientRepository;
   catalog: CatalogRepository;
   orders: OrdersRepository;
+  reels: ReelsRepository;
 }

@@ -37,6 +37,16 @@ export function formatHdCoinsShort(coins: number): string {
   return `${addThousandsCommas(String(coins))} HD`;
 }
 
+export function formatCompactCount(count: number): string {
+  if (count >= 1_000_000) {
+    return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  }
+  if (count >= 1_000) {
+    return `${(count / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  }
+  return String(Math.max(0, count));
+}
+
 export interface PaymentDetails {
   originalTotal: number;
   deliveryPrice: number;

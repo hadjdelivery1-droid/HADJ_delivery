@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronLeft,
+  Clapperboard,
   Download,
   Globe,
   HelpCircle,
@@ -23,7 +24,7 @@ import { useToastStore } from '../../stores/toastStore';
 import { useInstallStore } from '../../stores/installStore';
 import { LottiePlayer } from '../ui/LottiePlayer';
 
-export type MainTab = 0 | 1 | 2; // 0: Orders, 1: Home, 2: Cart
+export type MainTab = 0 | 1 | 2 | 3; // 0: Orders, 1: Home, 2: Cart, 3: Videos (Reels)
 
 interface MainLayoutProps {
   currentIndex: MainTab;
@@ -73,14 +74,18 @@ export function MainLayout({
     }, 1600);
   };
 
+  const isReelsMode = currentIndex === 3;
+
+  // Visual left-to-right order matching mockup (natural Arabic RTL right-to-left: الرئيسية → فيديوهات → طلبات → سلة)
   const navItems: Array<{
     index: MainTab;
     title: string;
     icon: React.ComponentType<{ className?: string }>;
   }> = [
-    { index: 0, title: 'طلبات', icon: ListChecks },
-    { index: 1, title: 'الرئيسية', icon: Home },
     { index: 2, title: 'سلة', icon: ShoppingBasket },
+    { index: 0, title: 'طلبات', icon: ListChecks },
+    { index: 3, title: 'فيديوهات', icon: Clapperboard },
+    { index: 1, title: 'الرئيسية', icon: Home },
   ];
 
   const settingsItems = [
@@ -92,114 +97,159 @@ export function MainLayout({
   ];
 
   return (
-    <div className="relative flex h-full w-full flex-col bg-white">
-      {/* CustomAppBar (LTR chrome to match Flutter Scaffold: settings LEFT, title CENTER, user RIGHT) */}
-      <header
-        dir="ltr"
-        className="pt-safe z-20 flex h-[56px] shrink-0 items-center justify-between bg-white px-2"
-        style={{ minHeight: 'calc(56px + var(--safe-top))' }}
-      >
-        {/* AppbarLeading (settings SVG → SittingDrawer) */}
-        <button
-          type="button"
-          onClick={() => setSettingsOpen(true)}
-          aria-label="الإعدادات"
-          className="m-[10px] flex h-[37px] w-[37px] items-center justify-center rounded-[10px] bg-white transition active:scale-95"
+    <div
+      className={`relative flex h-full w-full flex-col ${isReelsMode ? 'bg-[#0D0B09]' : 'bg-white'}`}
+    >
+      {/* CustomAppBar — hidden on Videos tab for full-bleed immersive Reels experience */}
+      {!isReelsMode && (
+        <header
+          dir="ltr"
+          className="pt-safe z-20 flex h-[56px] shrink-0 items-center justify-between bg-white px-2"
+          style={{ minHeight: 'calc(56px + var(--safe-top))' }}
         >
-          <span
-            className="block h-[25px] w-[25px] bg-[#FF7F00]"
-            style={{
-              WebkitMaskImage: 'url(/icons-svg/settings-svgrepo-com.svg)',
-              WebkitMaskRepeat: 'no-repeat',
-              WebkitMaskPosition: 'center',
-              WebkitMaskSize: 'contain',
-              maskImage: 'url(/icons-svg/settings-svgrepo-com.svg)',
-              maskRepeat: 'no-repeat',
-              maskPosition: 'center',
-              maskSize: 'contain',
-            }}
-          />
-        </button>
+          {/* AppbarLeading (settings SVG → SittingDrawer) */}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="الإعدادات"
+            className="m-[10px] flex h-[37px] w-[37px] items-center justify-center rounded-[10px] bg-white transition active:scale-95"
+          >
+            <span
+              className="block h-[25px] w-[25px] bg-[#FF7F00]"
+              style={{
+                WebkitMaskImage: 'url(/icons-svg/settings-svgrepo-com.svg)',
+                WebkitMaskRepeat: 'no-repeat',
+                WebkitMaskPosition: 'center',
+                WebkitMaskSize: 'contain',
+                maskImage: 'url(/icons-svg/settings-svgrepo-com.svg)',
+                maskRepeat: 'no-repeat',
+                maskPosition: 'center',
+                maskSize: 'contain',
+              }}
+            />
+          </button>
 
-        {/* Title */}
-        <h1 className="text-[20px] font-bold text-[#FF7F00]">الحاج ديليفري</h1>
+          {/* Title */}
+          <h1 className="text-[20px] font-bold text-[#FF7F00]">الحاج ديليفري</h1>
 
-        {/* AppbarActions (user SVG → ProfileDrawer) */}
-        <button
-          type="button"
-          onClick={() => setProfileOpen(true)}
-          aria-label="الملف الشخصي"
-          className="m-[10px] flex h-[37px] w-[37px] items-center justify-center rounded-[10px] bg-white transition active:scale-95"
-        >
-          <span
-            className="block h-[25px] w-[25px] bg-[#FF7F00]"
-            style={{
-              WebkitMaskImage: 'url(/icons-svg/user-svgrepo-com.svg)',
-              WebkitMaskRepeat: 'no-repeat',
-              WebkitMaskPosition: 'center',
-              WebkitMaskSize: 'contain',
-              maskImage: 'url(/icons-svg/user-svgrepo-com.svg)',
-              maskRepeat: 'no-repeat',
-              maskPosition: 'center',
-              maskSize: 'contain',
-            }}
-          />
-        </button>
-      </header>
+          {/* AppbarActions (user SVG → ProfileDrawer) */}
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
+            aria-label="الملف الشخصي"
+            className="m-[10px] flex h-[37px] w-[37px] items-center justify-center rounded-[10px] bg-white transition active:scale-95"
+          >
+            <span
+              className="block h-[25px] w-[25px] bg-[#FF7F00]"
+              style={{
+                WebkitMaskImage: 'url(/icons-svg/user-svgrepo-com.svg)',
+                WebkitMaskRepeat: 'no-repeat',
+                WebkitMaskPosition: 'center',
+                WebkitMaskSize: 'contain',
+                maskImage: 'url(/icons-svg/user-svgrepo-com.svg)',
+                maskRepeat: 'no-repeat',
+                maskPosition: 'center',
+                maskSize: 'contain',
+              }}
+            />
+          </button>
+        </header>
+      )}
 
       {/* Main Content */}
       <main className="relative flex-1 overflow-hidden">{children}</main>
 
-      {/* CustomBottomNavBar (LTR row: طلبات LEFT, الرئيسية CENTER, سلة RIGHT) */}
+      {/* Bottom Navigation Bar — crisp white on app pages, dark translucent on Videos tab */}
       <nav
         dir="ltr"
-        className="pb-safe z-20 shrink-0 bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.1)]"
+        className={`pb-safe z-20 shrink-0 transition-colors duration-200 ${
+          isReelsMode
+            ? 'border-t border-white/10 bg-[#141210]/95 backdrop-blur-md'
+            : 'bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.1)]'
+        }`}
       >
-        <div className="flex items-center justify-around px-4 py-2">
-          {navItems.map(({ index, title, icon: Icon }) => {
-            const isSelected = currentIndex === index;
-            const color = isSelected ? '#FF7F00' : '#9E9E9E';
-            const showCartBadge = index === 2 && cartCount > 0 && !isSelected;
+        {isReelsMode ? (
+          <div className="grid grid-cols-4">
+            {navItems.map(({ index, title, icon: Icon }) => {
+              const isSelected = currentIndex === index;
+              const showCartBadge = index === 2 && cartCount > 0;
 
-            return (
-              <motion.button
-                key={index}
-                type="button"
-                layout
-                onClick={() => onChangeTab(index)}
-                animate={{
-                  width: isSelected ? 120 : 50,
-                  backgroundColor: isSelected
-                    ? 'rgba(255, 127, 0, 0.1)'
-                    : 'rgba(255, 127, 0, 0)',
-                }}
-                transition={{ duration: 0.28, ease: 'easeInOut' }}
-                className="relative flex h-[38px] items-center justify-center gap-2 overflow-hidden rounded-full px-1.5"
-                style={{ color }}
-              >
-                <div className="relative shrink-0">
-                  <Icon className="h-6 w-6" />
-                  {showCartBadge && (
-                    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-                      {cartCount}
-                    </span>
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => onChangeTab(index)}
+                  className="relative flex flex-col items-center justify-center gap-1 py-2.5 transition focus-visible:outline-2 focus-visible:outline-[#FF7F00]"
+                  style={{
+                    color: isSelected ? '#FF7F00' : 'rgba(255,255,255,0.68)',
+                    background: isSelected
+                      ? 'linear-gradient(180deg, rgba(255,127,0,0.22) 0%, rgba(255,127,0,0.03) 100%)'
+                      : 'transparent',
+                  }}
+                >
+                  {isSelected && (
+                    <span className="absolute inset-x-0 top-0 h-[2.5px] bg-[#FF7F00]" />
                   )}
-                </div>
-                {isSelected && (
-                  <motion.span
-                    initial={{ opacity: 0, width: 0 }}
-                    animate={{ opacity: 1, width: 'auto' }}
-                    exit={{ opacity: 0, width: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="whitespace-nowrap text-[14px] font-bold"
-                  >
-                    {title}
-                  </motion.span>
-                )}
-              </motion.button>
-            );
-          })}
-        </div>
+                  <div className="relative">
+                    <Icon className="h-[22px] w-[22px]" />
+                    {showCartBadge && (
+                      <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                        {cartCount}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-bold">{title}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-center justify-around px-2 py-2">
+            {navItems.map(({ index, title, icon: Icon }) => {
+              const isSelected = currentIndex === index;
+              const color = isSelected ? '#FF7F00' : '#9E9E9E';
+              const showCartBadge = index === 2 && cartCount > 0 && !isSelected;
+
+              return (
+                <motion.button
+                  key={index}
+                  type="button"
+                  layout
+                  onClick={() => onChangeTab(index)}
+                  animate={{
+                    width: isSelected ? 106 : 48,
+                    backgroundColor: isSelected
+                      ? 'rgba(255, 127, 0, 0.1)'
+                      : 'rgba(255, 127, 0, 0)',
+                  }}
+                  transition={{ duration: 0.25, ease: 'easeInOut' }}
+                  className="relative flex h-[38px] items-center justify-center gap-1.5 overflow-hidden rounded-full px-1.5 focus-visible:outline-2 focus-visible:outline-[#FF7F00]"
+                  style={{ color }}
+                >
+                  <div className="relative shrink-0">
+                    <Icon className="h-[22px] w-[22px]" />
+                    {showCartBadge && (
+                      <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                        {cartCount}
+                      </span>
+                    )}
+                  </div>
+                  {isSelected && (
+                    <motion.span
+                      initial={{ opacity: 0, width: 0 }}
+                      animate={{ opacity: 1, width: 'auto' }}
+                      exit={{ opacity: 0, width: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="whitespace-nowrap text-[13px] font-bold"
+                    >
+                      {title}
+                    </motion.span>
+                  )}
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {/* SittingDrawer (slides in from LEFT) */}

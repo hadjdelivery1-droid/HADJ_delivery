@@ -7,6 +7,7 @@ import type {
   OrderModel,
   OrderStatus,
   StoreModel,
+  VideoReelModel,
 } from '../../../types/models';
 import { cacheManager } from '../../cache';
 import { platform } from '../../platform';
@@ -23,11 +24,13 @@ import {
   SEED_ORDERS,
   SEED_STORES,
 } from './seed';
+import { SEED_REELS } from './reelsSeed';
 
 const STORAGE_SESSION = 'hd_mock_session';
 const STORAGE_CLIENT = 'hd_mock_client';
 const STORAGE_TX = 'hd_mock_transactions';
 const STORAGE_ORDERS = 'hd_mock_orders';
+const STORAGE_REELS_STATS = 'hd_mock_reels_stats';
 
 const delay = (ms = 260) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -349,6 +352,49 @@ export const mockRepositories: AppRepositories = {
       orders[idx] = updated;
       writeJson(STORAGE_ORDERS, orders);
       return updated;
+    },
+  },
+
+  reels: {
+    async getReels(): Promise<VideoReelModel[]> {
+      await delay(140);
+      const stats = readJson<Record<string, { likesCount: number; sharesCount: number }>>(
+        STORAGE_REELS_STATS,
+        {},
+      );
+      return SEED_REELS.map((reel) => ({
+        ...reel,
+        likesCount: stats[reel.id]?.likesCount ?? reel.likesCount,
+        sharesCount: stats[reel.id]?.sharesCount ?? reel.sharesCount,
+      }));
+    },
+
+    async toggleLike(reelId: string, liked: boolean) {
+      const stats = readJson<Record<string, { likesCount: number; sharesCount: number }>>(
+        STORAGE_REELS_STATS,
+        {},
+      );
+      const base = SEED_REELS.find((r) => r.id === reelId);
+      const currentLikes = stats[reelId]?.likesCount ?? base?.likesCount ?? 0;
+      const currentShares = stats[reelId]?.sharesCount ?? base?.sharesCount ?? 0;
+      const nextLikes = Math.max(0, currentLikes + (liked ? 1 : -1));
+      stats[reelId] = { likesCount: nextLikes, sharesCount: currentShares };
+      writeJson(STORAGE_REELS_STATS, stats);
+      return { likesCount: nextLikes };
+    },
+
+    async incrementShare(reelId: string) {
+      const stats = readJson<Record<string, { likesCount: number; sharesCount: number }>>(
+        STORAGE_REELS_STATS,
+        {},
+      );
+      const base = SEED_REELS.find((r) => r.id === reelId);
+      const currentLikes = stats[reelId]?.likesCount ?? base?.likesCount ?? 0;
+      const currentShares = stats[reelId]?.sharesCount ?? base?.sharesCount ?? 0;
+      const nextShares = currentShares + 1;
+      stats[reelId] = { likesCount: currentLikes, sharesCount: nextShares };
+      writeJson(STORAGE_REELS_STATS, stats);
+      return { sharesCount: nextShares };
     },
   },
 };

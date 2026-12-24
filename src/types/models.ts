@@ -356,3 +356,17 @@ export function getOrderItemsCount(order: OrderModel): number {
   const sum = order.items.reduce((acc, item) => acc + item.quantity, 0);
   return sum > 0 ? sum : order.itemsCount;
 }
+
+export interface VideoReelModel {
+  id: string;
+  videoUrl: string;
+  posterUrl: string;
+  caption: string;
+  categoryId: string;
+  storeId: string;
+  itemId: string;
+  likesCount: number;
+  sharesCount: number;
+  durationSeconds: number;
+  createdAt: string;
+}
