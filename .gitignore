@@ -27,3 +27,7 @@ pnpm-debug.log*
 # Coverage / temp
 coverage
 *.tsbuildinfo
+
+# Cloudflare Wrangler
+.wrangler
+.dev.vars*
