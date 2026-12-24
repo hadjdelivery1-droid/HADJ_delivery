@@ -7,7 +7,7 @@ import {
   type StoreModel,
   type VideoReelModel,
 } from '../types/models';
-import { SEED_CATEGORIES, SEED_ITEMS, SEED_STORES } from '../services/api/mock/seed';
+import { SEED_ITEMS, SEED_STORES } from '../services/api/mock/seed';
 import { useReelsStore } from '../stores/reelsStore';
 import { useCatalogStore } from '../stores/catalogStore';
 import { useCartStore } from '../stores/cartStore';
@@ -36,18 +36,15 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
   const {
     reels,
     likedIds,
-    selectedCategoryId,
     isMuted,
     isLoading,
     loadReels,
-    selectCategory,
     toggleMute,
     toggleLike,
     recordShare,
   } = useReelsStore();
 
   const storesById = useCatalogStore((s) => s.storesById);
-  const categories = useCatalogStore((s) => s.categories);
   const cartItems = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
   const clientLocation = useLocationStore((s) => s.currentLocation);
@@ -63,7 +60,6 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
     void loadReels();
   }, [loadReels]);
 
-  // Build lookup tables combining catalog store with seed fallbacks so cards always resolve
   const storeLookup = useMemo(() => {
     const map: Record<string, StoreModel> = {};
     for (const s of SEED_STORES) map[s.id] = s;
@@ -77,28 +73,10 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
     return map;
   }, []);
 
-  // Only show filter pills for categories that actually appear in reels
-  const filterCategories = useMemo(() => {
-    const sourceCats = categories.length > 0 ? categories : SEED_CATEGORIES;
-    const presentIds = new Set(reels.map((r) => r.categoryId));
-    return sourceCats.filter((c) => presentIds.has(c.id));
-  }, [categories, reels]);
-
-  const filteredReels = useMemo(() => {
-    if (!selectedCategoryId) return reels;
-    return reels.filter((r) => r.categoryId === selectedCategoryId);
-  }, [reels, selectedCategoryId]);
-
-  // Reset scroll to first slide when changing category filter
-  useEffect(() => {
-    setActiveIndex(0);
-    feedRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-  }, [selectedCategoryId]);
-
-  // IntersectionObserver for smooth active-reel tracking during momentum scroll
+  // Track active slide smoothly via IntersectionObserver
   useEffect(() => {
     const container = feedRef.current;
-    if (!container || filteredReels.length === 0) return;
+    if (!container || reels.length === 0) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -118,27 +96,25 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
     children.forEach((el) => observer.observe(el));
 
     return () => observer.disconnect();
-  }, [filteredReels]);
+  }, [reels]);
 
-  // Keyboard support for desktop preview (ArrowDown / ArrowUp / M)
+  // Keyboard navigation for desktop preview
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (expressTarget) return;
       const container = feedRef.current;
       if (!container) return;
 
-      if (e.key === 'ArrowDown' && activeIndex < filteredReels.length - 1) {
+      if (e.key === 'ArrowDown' && activeIndex < reels.length - 1) {
         e.preventDefault();
-        const nextEl = container.querySelector(
-          `[data-index="${activeIndex + 1}"]`,
-        );
-        nextEl?.scrollIntoView({ behavior: 'smooth' });
+        container
+          .querySelector(`[data-index="${activeIndex + 1}"]`)
+          ?.scrollIntoView({ behavior: 'smooth' });
       } else if (e.key === 'ArrowUp' && activeIndex > 0) {
         e.preventDefault();
-        const prevEl = container.querySelector(
-          `[data-index="${activeIndex - 1}"]`,
-        );
-        prevEl?.scrollIntoView({ behavior: 'smooth' });
+        container
+          .querySelector(`[data-index="${activeIndex - 1}"]`)
+          ?.scrollIntoView({ behavior: 'smooth' });
       } else if (e.key.toLowerCase() === 'm') {
         toggleMute();
       }
@@ -146,7 +122,7 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeIndex, filteredReels.length, expressTarget, toggleMute]);
+  }, [activeIndex, reels.length, expressTarget, toggleMute]);
 
   const handleShare = async (reel: VideoReelModel, item: ItemModel, store: StoreModel) => {
     void recordShare(reel.id);
@@ -162,7 +138,6 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
         });
         return;
       } catch (err) {
-        // User canceled share sheet — do not show error toast
         if (err instanceof Error && err.name === 'AbortError') return;
       }
     }
@@ -243,29 +218,15 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0D0B09]">
-      {/* Top Floating Overlay: Category Filter Pills (RTL) + Sound Toggle (Left) */}
-      <div
-        dir="rtl"
-        style={{ paddingTop: 'calc(12px + var(--safe-top))' }}
-        className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center gap-2.5 px-3.5 pb-2"
+      {/* Clean transparent top bar: centered "الحاج ديليفري" (no background) + Sound button on left */}
+      <header
+        dir="ltr"
+        style={{
+          paddingTop: 'calc(10px + var(--safe-top))',
+          minHeight: 'calc(56px + var(--safe-top))',
+        }}
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-3.5 pb-2"
       >
-        <div className="no-scrollbar pointer-events-auto flex flex-1 items-center gap-2 overflow-x-auto">
-          <FilterPill
-            label="الكل"
-            active={selectedCategoryId === null}
-            onClick={() => selectCategory(null)}
-          />
-          {filterCategories.map((cat) => (
-            <FilterPill
-              key={cat.id}
-              label={cat.name}
-              active={selectedCategoryId === cat.id}
-              onClick={() => selectCategory(cat.id)}
-            />
-          ))}
-        </div>
-
-        {/* Sound Mute/Unmute Toggle */}
         <button
           type="button"
           onClick={() => {
@@ -273,7 +234,7 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
             toggleMute();
           }}
           aria-label={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
-          className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[#1E1A16]/60 text-white backdrop-blur-md transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF7F00]"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF7F00]"
         >
           {isMuted ? (
             <VolumeX className="h-5 w-5" />
@@ -281,35 +242,28 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
             <Volume2 className="h-5 w-5 text-[#FF7F00]" />
           )}
         </button>
-      </div>
+
+        <h1 className="text-[20px] font-bold text-[#FF7F00] drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
+          الحاج ديليفري
+        </h1>
+
+        {/* Symmetry spacer so title stays dead-center */}
+        <div className="h-10 w-10" aria-hidden="true" />
+      </header>
 
       {/* Scroll-Snap Vertical Video Feed */}
-      {isLoading && filteredReels.length === 0 ? (
+      {isLoading && reels.length === 0 ? (
         <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-white/70">
           <Clapperboard className="h-12 w-12 animate-pulse text-[#FF7F00]" />
           <p className="text-[14px] font-semibold">جاري تحميل الفيديوهات...</p>
-        </div>
-      ) : filteredReels.length === 0 ? (
-        <div
-          dir="rtl"
-          className="flex h-full w-full flex-col items-center justify-center px-6 text-center text-white"
-        >
-          <Clapperboard className="h-14 w-14 text-[#FF7F00]/80" />
-          <p className="mt-4 text-[18px] font-bold">لا توجد فيديوهات في هذا القسم</p>
-          <button
-            type="button"
-            onClick={() => selectCategory(null)}
-            className="mt-4 rounded-full bg-[#FF7F00] px-6 py-2.5 text-[14px] font-bold text-white"
-          >
-            عرض كل الفيديوهات
-          </button>
         </div>
       ) : (
         <div
           ref={feedRef}
           className="no-scrollbar h-full w-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain"
+          style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          {filteredReels.map((reel, index) => {
+          {reels.map((reel, index) => {
             const store = storeLookup[reel.storeId];
             const item = itemLookup[reel.itemId];
             if (!store || !item) return null;
@@ -333,7 +287,7 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
                   deliveryPrice={deliveryPrice}
                   cartItemQty={qty}
                   isActive={index === activeIndex && !expressTarget}
-                  shouldPreload={Math.abs(index - activeIndex) <= 1}
+                  shouldMountVideo={index === activeIndex || index === activeIndex + 1}
                   isLiked={Boolean(likedIds[reel.id])}
                   isMuted={isMuted}
                   onLike={(forceLikeOnly) => void toggleLike(reel.id, forceLikeOnly)}
@@ -361,39 +315,5 @@ export function ReelsPage({ onOpenStore, onOrderCreated }: ReelsPageProps) {
         onResult={(res) => void handleConfirmExpressOrder(res)}
       />
     </div>
-  );
-}
-
-function FilterPill({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="shrink-0 rounded-full px-4 py-1.5 text-[14px] font-bold transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF7F00]"
-      style={
-        active
-          ? {
-              backgroundColor: '#FF7F00',
-              color: '#FFFFFF',
-              boxShadow: '0 4px 12px rgba(255,127,0,0.4)',
-            }
-          : {
-              backgroundColor: 'rgba(30,26,22,0.58)',
-              color: '#FFFFFF',
-              border: '1px solid rgba(255,255,255,0.24)',
-              backdropFilter: 'blur(12px)',
-            }
-      }
-    >
-      {label}
-    </button>
   );
 }

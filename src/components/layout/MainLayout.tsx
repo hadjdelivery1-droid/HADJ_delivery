@@ -156,100 +156,71 @@ export function MainLayout({
         </header>
       )}
 
-      {/* Main Content */}
-      <main className="relative flex-1 overflow-hidden">{children}</main>
+      {/* Main Content — fills behind blurred floating nav bar on Videos tab */}
+      <main className={`relative overflow-hidden ${isReelsMode ? 'h-full w-full' : 'flex-1'}`}>
+        {children}
+      </main>
 
-      {/* Bottom Navigation Bar — crisp white on app pages, dark translucent on Videos tab */}
+      {/* Original Pill-Expanding Bottom Navigation Bar on ALL tabs (with frosted blur overlay on Videos tab) */}
       <nav
         dir="ltr"
-        className={`pb-safe z-20 shrink-0 transition-colors duration-200 ${
+        className={`pb-safe z-30 shrink-0 transition-colors duration-200 ${
           isReelsMode
-            ? 'border-t border-white/10 bg-[#141210]/95 backdrop-blur-md'
+            ? 'absolute inset-x-0 bottom-0 border-t border-white/40 bg-white/75 backdrop-blur-xl shadow-[0_-4px_20px_rgba(0,0,0,0.14)]'
             : 'bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.1)]'
         }`}
       >
-        {isReelsMode ? (
-          <div className="grid grid-cols-4">
-            {navItems.map(({ index, title, icon: Icon }) => {
-              const isSelected = currentIndex === index;
-              const showCartBadge = index === 2 && cartCount > 0;
+        <div className="flex items-center justify-around px-2 py-2">
+          {navItems.map(({ index, title, icon: Icon }) => {
+            const isSelected = currentIndex === index;
+            const color = isSelected
+              ? '#FF7F00'
+              : isReelsMode
+                ? '#525252'
+                : '#9E9E9E';
+            const showCartBadge = index === 2 && cartCount > 0 && !isSelected;
 
-              return (
-                <button
-                  key={index}
-                  type="button"
-                  onClick={() => onChangeTab(index)}
-                  className="relative flex flex-col items-center justify-center gap-1 py-2.5 transition focus-visible:outline-2 focus-visible:outline-[#FF7F00]"
-                  style={{
-                    color: isSelected ? '#FF7F00' : 'rgba(255,255,255,0.68)',
-                    background: isSelected
-                      ? 'linear-gradient(180deg, rgba(255,127,0,0.22) 0%, rgba(255,127,0,0.03) 100%)'
-                      : 'transparent',
-                  }}
-                >
-                  {isSelected && (
-                    <span className="absolute inset-x-0 top-0 h-[2.5px] bg-[#FF7F00]" />
+            return (
+              <motion.button
+                key={index}
+                type="button"
+                layout
+                onClick={() => onChangeTab(index)}
+                animate={{
+                  width: isSelected ? 108 : 48,
+                  backgroundColor: isSelected
+                    ? isReelsMode
+                      ? 'rgba(255, 127, 0, 0.16)'
+                      : 'rgba(255, 127, 0, 0.1)'
+                    : 'rgba(255, 127, 0, 0)',
+                }}
+                transition={{ duration: 0.28, ease: 'easeInOut' }}
+                className="relative flex h-[38px] items-center justify-center gap-1.5 overflow-hidden rounded-full px-1.5 focus-visible:outline-2 focus-visible:outline-[#FF7F00]"
+                style={{ color }}
+              >
+                <div className="relative shrink-0">
+                  <Icon className="h-[22px] w-[22px]" />
+                  {showCartBadge && (
+                    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                      {cartCount}
+                    </span>
                   )}
-                  <div className="relative">
-                    <Icon className="h-[22px] w-[22px]" />
-                    {showCartBadge && (
-                      <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-                        {cartCount}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[11px] font-bold">{title}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="flex items-center justify-around px-2 py-2">
-            {navItems.map(({ index, title, icon: Icon }) => {
-              const isSelected = currentIndex === index;
-              const color = isSelected ? '#FF7F00' : '#9E9E9E';
-              const showCartBadge = index === 2 && cartCount > 0 && !isSelected;
-
-              return (
-                <motion.button
-                  key={index}
-                  type="button"
-                  layout
-                  onClick={() => onChangeTab(index)}
-                  animate={{
-                    width: isSelected ? 106 : 48,
-                    backgroundColor: isSelected
-                      ? 'rgba(255, 127, 0, 0.1)'
-                      : 'rgba(255, 127, 0, 0)',
-                  }}
-                  transition={{ duration: 0.25, ease: 'easeInOut' }}
-                  className="relative flex h-[38px] items-center justify-center gap-1.5 overflow-hidden rounded-full px-1.5 focus-visible:outline-2 focus-visible:outline-[#FF7F00]"
-                  style={{ color }}
-                >
-                  <div className="relative shrink-0">
-                    <Icon className="h-[22px] w-[22px]" />
-                    {showCartBadge && (
-                      <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-                        {cartCount}
-                      </span>
-                    )}
-                  </div>
-                  {isSelected && (
-                    <motion.span
-                      initial={{ opacity: 0, width: 0 }}
-                      animate={{ opacity: 1, width: 'auto' }}
-                      exit={{ opacity: 0, width: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="whitespace-nowrap text-[13px] font-bold"
-                    >
-                      {title}
-                    </motion.span>
-                  )}
-                </motion.button>
-              );
-            })}
-          </div>
-        )}
+                </div>
+                {isSelected && (
+                  <motion.span
+                    initial={{ opacity: 0, width: 0 }}
+                    animate={{ opacity: 1, width: 'auto' }}
+                    exit={{ opacity: 0, width: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="whitespace-nowrap text-[13px] font-bold"
+                  >
+                    {title}
+                  </motion.span>
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
       </nav>
 
       {/* SittingDrawer (slides in from LEFT) */}
